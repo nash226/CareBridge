@@ -1,88 +1,92 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>Register as a New Caretaker</h2>
-<form method="POST">
-  <h3>Basic Information</h3>
-  
-  <label>Full Name:</label><br>
-  <input type="text" name="full_name" required><br><br>
+<section class="shell" aria-labelledby="caretaker-register-heading">
+  <p class="eyebrow">Caretaker onboarding</p>
+  <h1 id="caretaker-register-heading">Register as a Caretaker</h1>
+  <p class="page-kicker">Create a profile clients can evaluate by experience, services, availability, and care style.</p>
 
-  <label>Phone Number:</label><br>
-  <input type="tel" name="phone_number" required><br><br>
+  <form method="POST">
+    <h3>Basic Information</h3>
 
-  <label>Email:</label><br>
-  <input type="email" name="email"><br><br>
+    <label for="full_name">Full Name</label>
+    <input type="text" id="full_name" name="full_name" required>
 
-  <label>Date of Birth:</label><br>
-  <input type="date" name="date_of_birth" required><br><br>
+    <label for="phone_number">Phone Number</label>
+    <input type="tel" id="phone_number" name="phone_number" required>
 
-  <h3>Location</h3>
-  
-  <label>Street Address:</label><br>
-  <input type="text" name="address"><br><br>
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email">
 
-  <label>City:</label><br>
-  <input type="text" name="city"><br><br>
+    <label for="date_of_birth">Date of Birth</label>
+    <input type="date" id="date_of_birth" name="date_of_birth" required>
 
-  <label>State:</label><br>
-  <input type="text" name="state" maxlength="2" placeholder="FL"><br><br>
+    <h3>Location</h3>
 
-  <label>ZIP Code:</label><br>
-  <input type="text" name="zip_code" pattern="[0-9]{5}"><br><br>
+    <label for="address">Street Address</label>
+    <input type="text" id="address" name="address">
 
-  <h3>Professional Details</h3>
+    <label for="city">City</label>
+    <input type="text" id="city" name="city">
 
-  <label>Years of Experience:</label><br>
-  <input type="number" name="years_experience" min="0" value="0"><br><br>
+    <label for="state">State</label>
+    <input type="text" id="state" name="state" maxlength="2" placeholder="FL">
 
-  <label>Hourly Rate ($):</label><br>
-  <input type="number" name="hourly_rate" step="0.01" min="0" placeholder="20.00"><br><br>
+    <label for="zip_code">ZIP Code</label>
+    <input type="text" id="zip_code" name="zip_code" pattern="[0-9]{5}">
 
-  <label>Availability:</label><br>
-  <input type="text" name="availability" placeholder="e.g., Monday-Friday, 9am-5pm"><br><br>
+    <h3>Professional Details</h3>
 
-  <label>Certifications (comma-separated):</label><br>
-  <input type="text" name="certifications" placeholder="CPR, CNA, etc."><br><br>
+    <label for="years_experience">Years of Experience</label>
+    <input type="number" id="years_experience" name="years_experience" min="0" value="0">
 
-  <label>Languages (comma-separated):</label><br>
-  <input type="text" name="languages" placeholder="English, Spanish"><br><br>
+    <label for="hourly_rate">Hourly Rate ($)</label>
+    <input type="number" id="hourly_rate" name="hourly_rate" step="0.01" min="0" placeholder="20.00">
 
-  <label>Professional Bio:</label><br>
-  <textarea name="bio" rows="4" placeholder="Tell clients about your experience and approach to caregiving..."></textarea><br><br>
+    <label for="availability">Availability</label>
+    <input type="text" id="availability" name="availability" placeholder="e.g., Monday-Friday, 9am-5pm">
 
-  <h3>Services You Provide (ADL Capabilities)</h3>
-  <p>Select all services you are qualified and available to provide:</p>
+    <label for="certifications">Certifications (comma-separated)</label>
+    <input type="text" id="certifications" name="certifications" placeholder="CPR, CNA, etc.">
 
-  <fieldset>
-    <legend><strong>Basic Activities of Daily Living</strong></legend>
-    <label><input type="checkbox" name="adl_services" value="Bathing & Personal Hygiene"> Bathing & Personal Hygiene</label><br>
-    <label><input type="checkbox" name="adl_services" value="Dressing Assistance"> Dressing Assistance</label><br>
-    <label><input type="checkbox" name="adl_services" value="Eating & Feeding"> Eating & Feeding</label><br>
-    <label><input type="checkbox" name="adl_services" value="Mobility & Transfers"> Mobility & Transfers</label><br>
-    <label><input type="checkbox" name="adl_services" value="Toileting Assistance"> Toileting Assistance</label><br>
-  </fieldset>
+    <label for="languages">Languages (comma-separated)</label>
+    <input type="text" id="languages" name="languages" placeholder="English, Spanish">
 
-  <fieldset>
-    <legend><strong>Instrumental Activities of Daily Living</strong></legend>
-    <label><input type="checkbox" name="adl_services" value="Meal Planning & Preparation"> Meal Planning & Preparation</label><br>
-    <label><input type="checkbox" name="adl_services" value="Housekeeping"> Housekeeping</label><br>
-    <label><input type="checkbox" name="adl_services" value="Laundry"> Laundry</label><br>
-    <label><input type="checkbox" name="adl_services" value="Transportation"> Transportation</label><br>
-    <label><input type="checkbox" name="adl_services" value="Shopping & Errands"> Shopping & Errands</label><br>
-    <label><input type="checkbox" name="adl_services" value="Medication Management"> Medication Management</label><br>
-    <label><input type="checkbox" name="adl_services" value="Technology Assistance"> Technology Assistance</label><br>
-  </fieldset>
+    <label for="bio">Professional Bio</label>
+    <textarea id="bio" name="bio" rows="4" placeholder="Tell clients about your experience and approach to caregiving..."></textarea>
 
-  <fieldset>
-    <legend><strong>Specialized Care</strong></legend>
-    <label><input type="checkbox" name="adl_services" value="Dementia & Alzheimer Care"> Dementia & Alzheimer Care</label><br>
-    <label><input type="checkbox" name="adl_services" value="Physical Therapy Assistance"> Physical Therapy Assistance</label><br>
-    <label><input type="checkbox" name="adl_services" value="Medical Equipment Management"> Medical Equipment Management</label><br>
-    <label><input type="checkbox" name="adl_services" value="Emergency Response"> Emergency Response</label><br>
-    <label><input type="checkbox" name="adl_services" value="Companionship"> Companionship</label><br>
-  </fieldset>
+    <h3>Services You Provide (ADL Capabilities)</h3>
+    <p>Select all services you are qualified and available to provide.</p>
 
-  <br>
-  <button type="submit" class="cta-button">Register as Caretaker</button>
-</form>
+    <fieldset>
+      <legend>Basic Activities of Daily Living</legend>
+      <label><input type="checkbox" name="adl_services" value="Bathing & Personal Hygiene"> Bathing & Personal Hygiene</label>
+      <label><input type="checkbox" name="adl_services" value="Dressing Assistance"> Dressing Assistance</label>
+      <label><input type="checkbox" name="adl_services" value="Eating & Feeding"> Eating & Feeding</label>
+      <label><input type="checkbox" name="adl_services" value="Mobility & Transfers"> Mobility & Transfers</label>
+      <label><input type="checkbox" name="adl_services" value="Toileting Assistance"> Toileting Assistance</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Instrumental Activities of Daily Living</legend>
+      <label><input type="checkbox" name="adl_services" value="Meal Planning & Preparation"> Meal Planning & Preparation</label>
+      <label><input type="checkbox" name="adl_services" value="Housekeeping"> Housekeeping</label>
+      <label><input type="checkbox" name="adl_services" value="Laundry"> Laundry</label>
+      <label><input type="checkbox" name="adl_services" value="Transportation"> Transportation</label>
+      <label><input type="checkbox" name="adl_services" value="Shopping & Errands"> Shopping & Errands</label>
+      <label><input type="checkbox" name="adl_services" value="Medication Management"> Medication Management</label>
+      <label><input type="checkbox" name="adl_services" value="Technology Assistance"> Technology Assistance</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Specialized Care</legend>
+      <label><input type="checkbox" name="adl_services" value="Dementia & Alzheimer Care"> Dementia & Alzheimer Care</label>
+      <label><input type="checkbox" name="adl_services" value="Physical Therapy Assistance"> Physical Therapy Assistance</label>
+      <label><input type="checkbox" name="adl_services" value="Medical Equipment Management"> Medical Equipment Management</label>
+      <label><input type="checkbox" name="adl_services" value="Emergency Response"> Emergency Response</label>
+      <label><input type="checkbox" name="adl_services" value="Companionship"> Companionship</label>
+    </fieldset>
+
+    <button type="submit" class="cta-button">Register as Caretaker</button>
+  </form>
+</section>
 {% endblock %}

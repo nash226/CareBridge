@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: carebridge
+      POSTGRES_PASSWORD: carebridge
+      POSTGRES_DB: postgres
+    ports:
+      - "5434:5432"
+    volumes:
+      - carebridge_postgres_data:/var/lib/postgresql/data
+      - ./seed.sql:/docker-entrypoint-initdb.d/01_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U carebridge -d carebridgedb"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: carebridgedb
+      DB_USER: carebridge
+      DB_PASSWORD: carebridge
+      SECRET_KEY: carebridge-review-secret
+      DEBUG: "false"
+    ports:
+      - "5004:5004"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  carebridge_postgres_data:

@@ -1,88 +1,105 @@
 {% extends "base.html" %}
 {% block content %}
-  <h1>Welcome to Your Dashboard, {% if user_profile %}{{ user_profile.full_name }}{% else %}{{ username }}{% endif %}!</h1>
-  <p>Here's what's happening in your CareBridge account.</p>
+  <section class="shell" aria-labelledby="dashboard-heading">
+    <p class="eyebrow">Account dashboard</p>
+    <h1 id="dashboard-heading">
+      Welcome back, {% if user_profile %}{{ user_profile.full_name }}{% else %}{{ username }}{% endif %}
+    </h1>
+    <p class="page-kicker">Review your profile, compare caretaker options, and keep your CareBridge information current.</p>
 
-  <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 30px;">
-
-    <!-- AI-Powered Matches (for clients only) -->
-    {% if user_profile and user_profile.type == 'client' and ai_matches %}
-    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
-      <h3 style="color: white; margin-top: 0; display: flex; align-items: center;">
-        AI-Powered Matches
-        <span style="background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 12px; font-size: 0.7rem; margin-left: 10px;">NEW</span>
-      </h3>
-      <p style="color: rgba(255,255,255,0.9); font-size: 0.9rem; margin-bottom: 15px;">
-        Personalized recommendations based on your needs
-      </p>
-      
-      <div style="max-height: 300px; overflow-y: auto;">
-        {% for match in ai_matches[:3] %}
-          <div style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); padding: 15px; margin: 10px 0; border-radius: 8px; backdrop-filter: blur(10px);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h4 style="margin: 0; color: white;">{{ match.caretaker_details.full_name }}</h4>
-              <span style="background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 12px; font-size: 0.8rem;">
-                {{ match.confidence_score }}% match
-              </span>
+    {% if user_profile and user_profile.type == 'client' %}
+      <div class="dashboard-grid">
+        {% if ai_matches %}
+          <section class="dashboard-panel" aria-labelledby="ai-panel-heading">
+            <div class="dashboard-panel-header">
+              <h2 id="ai-panel-heading">AI-Powered Matches <span class="badge">New</span></h2>
+              <p>Personalized recommendations based on your care profile.</p>
             </div>
-            <p style="margin: 5px 0; color: rgba(255,255,255,0.8); font-size: 0.9rem;">
-              {{ match.caretaker_details.years_experience }} years experience | ${{ "%.2f"|format(match.caretaker_details.hourly_rate) }}/hour
-            </p>
-            <p style="margin: 5px 0; color: rgba(255,255,255,0.9); font-size: 0.85rem;">
-              {{ match.match_explanation[:80] }}{% if match.match_explanation|length > 80 %}...{% endif %}
-            </p>
-            <button onclick="this.textContent = 'Requested'; this.disabled = true; this.style.background = 'rgba(46, 204, 113, 0.3)';" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 6px 16px; border-radius: 20px; font-size: 0.85rem; margin-top: 10px; cursor: pointer; transition: all 0.3s;">
-              Request
-            </button>
-          </div>
-        {% endfor %}
-      </div>
-      
-      <div style="text-align: center; margin-top: 15px;">
-        <a href="{{ url_for('ai_matches') }}" style="background: rgba(255,255,255,0.2); color: white; padding: 8px 16px; border-radius: 20px; text-decoration: none; font-size: 0.9rem; border: 1px solid rgba(255,255,255,0.3);">
-          More Information →
-        </a>
-      </div>
-    </div>
-    {% endif %}
 
-        <!-- All Caretakers (for clients with profile) -->
-    {% if user_profile and user_profile.type == 'client' and all_caretakers %}
-    <div style="background: linear-gradient(135deg, #3498db 0%, #2980b9 100%); color: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
-      <h3 style="color: white; margin-top: 0; text-align: left;">All Available Caretakers</h3>
-      <p style="color: rgba(255,255,255,0.9); font-size: 0.9rem; margin-bottom: 15px;">Browse all available caretakers</p>
-      
-      <div style="max-height: 300px; overflow-y: auto;">
-        {% for caretaker in all_caretakers %}
-          <div style="background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255,255,255,0.2); padding: 15px; margin: 10px 0; border-radius: 8px; backdrop-filter: blur(10px);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h4 style="margin: 0; color: white;">{{ caretaker.full_name }}</h4>
+            <div class="dashboard-list">
+              {% for match in ai_matches[:3] %}
+                <article class="dashboard-item">
+                  <div class="item-topline">
+                    <strong>{{ match.caretaker_details.full_name }}</strong>
+                    <span class="confidence">{{ match.confidence_score }}% match</span>
+                  </div>
+                  <span>
+                    {{ match.caretaker_details.years_experience or 0 }} years experience
+                    {% if match.caretaker_details.hourly_rate %}
+                      | ${{ "%.2f"|format(match.caretaker_details.hourly_rate) }}/hour
+                    {% endif %}
+                  </span>
+                  {% if match.match_explanation %}
+                    <p>{{ match.match_explanation[:110] }}{% if match.match_explanation|length > 110 %}...{% endif %}</p>
+                  {% endif %}
+                </article>
+              {% endfor %}
             </div>
-            <p style="margin: 5px 0; color: rgba(255,255,255,0.8); font-size: 0.9rem;">
-              {{ caretaker.years_experience }} years experience | ${{ "%.2f"|format(caretaker.hourly_rate) }}/hour
-            </p>
-            <p style="margin: 5px 0; color: rgba(255,255,255,0.9); font-size: 0.85rem;">
-              {{ caretaker.bio[:80] }}{% if caretaker.bio|length > 80 %}...{% endif %}
-            </p>
-            <button onclick="this.textContent = 'Requested'; this.disabled = true; this.style.background = 'rgba(46, 204, 113, 0.3)';" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 6px 16px; border-radius: 20px; font-size: 0.85rem; margin-top: 10px; cursor: pointer; transition: all 0.3s;">
-              Request
-            </button>
+
+            <div class="panel-footer">
+              <a href="{{ url_for('ai_matches') }}" class="button-link">View Full Match Details</a>
+            </div>
+          </section>
+        {% endif %}
+
+        {% if all_caretakers %}
+          <section class="dashboard-panel" aria-labelledby="caretakers-panel-heading">
+            <div class="dashboard-panel-header">
+              <h2 id="caretakers-panel-heading">Available Caretakers</h2>
+              <p>Browse the live caretaker directory and compare services.</p>
+            </div>
+
+            <div class="dashboard-list">
+              {% for caretaker in all_caretakers[:4] %}
+                <article class="dashboard-item">
+                  <div class="item-topline">
+                    <strong>{{ caretaker.full_name }}</strong>
+                    {% if caretaker.hourly_rate %}
+                      <span>${{ "%.2f"|format(caretaker.hourly_rate) }}/hour</span>
+                    {% endif %}
+                  </div>
+                  <span>{{ caretaker.years_experience or 0 }} years experience</span>
+                  {% if caretaker.bio %}
+                    <p>{{ caretaker.bio[:110] }}{% if caretaker.bio|length > 110 %}...{% endif %}</p>
+                  {% endif %}
+                </article>
+              {% endfor %}
+            </div>
+
+            <div class="panel-footer">
+              <a href="{{ url_for('all_caretakers') }}" class="button-link">Browse All Caretakers</a>
+            </div>
+          </section>
+        {% endif %}
+      </div>
+
+      {% if not ai_matches and not all_caretakers %}
+        <div class="empty-state">
+          <h2>Your care profile is ready</h2>
+          <p>Matches will appear here as caretakers are added to the CareBridge network.</p>
+          <div class="actions">
+            <a href="{{ url_for('edit_profile') }}" class="button-link">Update Profile</a>
           </div>
-        {% endfor %}
+        </div>
+      {% endif %}
+    {% elif user_profile and user_profile.type == 'caretaker' %}
+      <div class="empty-state">
+        <h2>Your caretaker profile is live</h2>
+        <p>Keep your availability, services, certifications, and rate current so clients can evaluate your fit quickly.</p>
+        <div class="actions">
+          <a href="{{ url_for('edit_profile') }}" class="button-link">Edit Profile</a>
+          <a href="{{ url_for('home') }}" class="button-link secondary">Return Home</a>
+        </div>
       </div>
-      
-      <div style="text-align: center; margin-top: 15px;">
-        <a href="{{ url_for('all_caretakers') }}" style="background: rgba(255,255,255,0.2); color: white; padding: 8px 16px; border-radius: 20px; text-decoration: none; font-size: 0.9rem; border: 1px solid rgba(255,255,255,0.3);">
-          More Information →
-        </a>
+    {% else %}
+      <div class="empty-state">
+        <h2>Create a profile to get started</h2>
+        <p>Register as a client to discover caretakers, or join the caretaker network to make your services visible.</p>
+        <div class="actions">
+          <a href="{{ url_for('show_client_form') }}" class="button-link">Register as Client</a>
+          <a href="{{ url_for('show_caretaker_form') }}" class="button-link secondary">Register as Caretaker</a>
+        </div>
       </div>
-    </div>
     {% endif %}
-
-
-
-  </div>
-
-
+  </section>
 {% endblock %}
-

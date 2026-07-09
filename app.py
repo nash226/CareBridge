@@ -1,14 +1,17 @@
-from elevenlabs_service import elevenlabs_service
-from flask import Response  # Add Response to existing flask imports
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session
 from database import DatabasePersistence, _database_connect
 from psycopg2.extras import DictCursor
 import bcrypt
+import os
 from ai_matching import get_ai_service
 
 app = Flask(__name__)
-app.secret_key = "supersecretkey"
+app.secret_key = os.getenv("SECRET_KEY", "carebridge-review-secret")
 db = DatabasePersistence()
+DEMO_ACCOUNTS = {
+    "client": "client1",
+    "caretaker": "caretaker1",
+}
 
 # ---------------------- Authentication Helpers ----------------------
 
@@ -30,6 +33,36 @@ def check_password(password, hashed):
     """Check if password matches hash"""
     return bcrypt.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
 
+def get_user_display_name(user):
+    """Return a profile name for the logged-in user when one is available."""
+    full_name = user['username']
+
+    try:
+        with _database_connect() as conn:
+            with conn.cursor(cursor_factory=DictCursor) as cur:
+                cur.execute("SELECT full_name FROM clients WHERE user_id = %s", (user['id'],))
+                profile = cur.fetchone()
+                if profile and profile['full_name']:
+                    return profile['full_name']
+
+                cur.execute("SELECT full_name FROM caretakers WHERE user_id = %s", (user['id'],))
+                profile = cur.fetchone()
+                if profile and profile['full_name']:
+                    return profile['full_name']
+    except Exception as e:
+        print(f"Error fetching user profile: {e}")
+
+    return full_name
+
+def sign_in_user(user, next_page=None):
+    """Set the session for a known user and redirect to the next page."""
+    session['user_id'] = user['id']
+    session['username'] = user['username']
+
+    full_name = get_user_display_name(user)
+    flash(f"Welcome back, {full_name}!")
+    return redirect(next_page or url_for('dashboard'))
+
 # ---------------------- Web Pages ----------------------
 
 @app.route("/")
@@ -39,38 +72,26 @@ def home():
 @app.route("/signin", methods=["GET", "POST"])
 def signin():
     if request.method == "POST":
+        demo_account = request.form.get("demo_account")
+        next_page = request.form.get("next") or url_for('dashboard')
+
+        if demo_account:
+            demo_username = DEMO_ACCOUNTS.get(demo_account)
+            user = db.find_user_by_username(demo_username) if demo_username else None
+
+            if user:
+                return sign_in_user(user, next_page)
+
+            flash("Demo account is unavailable. Please try again.")
+            return redirect(url_for('signin'))
+
         username = request.form.get("username")
         password = request.form.get("password")
-        next_page = request.form.get("next") or url_for('dashboard')
         
         # Check if user exists
         user = db.find_user_by_username(username)
         if user and check_password(password, user['password_hash']):
-            session['user_id'] = user['id']
-            session['username'] = user['username']
-            
-            # Try to get user's full name from profile
-            full_name = username
-            try:
-                with _database_connect() as conn:
-                    with conn.cursor(cursor_factory=DictCursor) as cur:
-                        # Try to find user as client first
-                        cur.execute("SELECT full_name FROM clients WHERE user_id = %s", (user['id'],))
-                        profile = cur.fetchone()
-                        if profile and profile['full_name']:
-                            full_name = profile['full_name']
-                        else:
-                            # If not found as client, try as caretaker
-                            cur.execute("SELECT full_name FROM caretakers WHERE user_id = %s", (user['id'],))
-                            profile = cur.fetchone()
-                            if profile and profile['full_name']:
-                                full_name = profile['full_name']
-            except Exception as e:
-                print(f"Error fetching user profile: {e}")
-                pass
-            
-            flash(f"Welcome back, {full_name}!")
-            return redirect(next_page)
+            return sign_in_user(user, next_page)
         else:
             flash("Invalid username or password. Please try again.")
             return redirect(url_for('signin'))
@@ -440,51 +461,11 @@ def api_create_caretaker():
     except Exception as e:
         return jsonify({"status": "error", "error": str(e)}), 500
 
-@app.route("/api/text-to-speech", methods=["POST"])
-def api_text_to_speech():
-    """API endpoint for converting text to speech using ElevenLabs"""
-    try:
-        data = request.get_json()
-        text = data.get('text', '')
-        
-        if not text:
-            return jsonify({"error": "No text provided"}), 400
-        
-        # Limit text length to prevent abuse
-        if len(text) > 5000:
-            text = text[:5000]
-        
-        # Get audio from ElevenLabs service
-        audio_data = elevenlabs_service.text_to_speech(text)
-        
-        if audio_data:
-            return Response(audio_data, mimetype='audio/mpeg')
-        else:
-            return jsonify({
-                "error": "Text-to-speech service unavailable",
-                "fallback": "browser"
-            }), 503
-            
-    except Exception as e:
-        print(f"Error in text-to-speech API: {e}")
-        return jsonify({
-            "error": "Internal server error",
-            "fallback": "browser"
-        }), 500
-
-
-@app.route("/api/voices", methods=["GET"])
-def api_get_voices():
-    """API endpoint to get available ElevenLabs voices"""
-    try:
-        voices = elevenlabs_service.get_voices()
-        return jsonify({"voices": voices})
-    except Exception as e:
-        print(f"Error fetching voices: {e}")
-        return jsonify({"error": "Could not fetch voices"}), 500
-    
-
 # ---------------------- Run ----------------------
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5004)
+    app.run(
+        host=os.getenv("FLASK_RUN_HOST", "127.0.0.1"),
+        port=int(os.getenv("PORT", "5004")),
+        debug=os.getenv("DEBUG", "true").lower() == "true",
+    )

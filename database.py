@@ -1,12 +1,14 @@
+import os
+
 import psycopg2
 from psycopg2.extras import DictCursor
 from contextlib import contextmanager
 
-DB_NAME = "carebridgedb"   # changed from apt_manager
-DB_USER = "nazeershaikh"   # update if you use a different user
-DB_PASSWORD = "RobinHood2025!"  # replace with your real password
-DB_HOST = "localhost"
-DB_PORT = "5432"
+DB_NAME = os.getenv("DB_NAME", "carebridgedb")
+DB_USER = os.getenv("DB_USER", "carebridge")
+DB_PASSWORD = os.getenv("DB_PASSWORD", "carebridge")
+DB_HOST = os.getenv("DB_HOST", "localhost")
+DB_PORT = os.getenv("DB_PORT", "5432")
 
 @contextmanager
 def _database_connect():

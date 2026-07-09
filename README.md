@@ -1,498 +1,176 @@
 # CareBridge
 
-A comprehensive care matching platform that connects elderly, disabled, veterans, and people with chronic conditions with qualified caretakers. Features AI-powered matching using Google Gemini API.
+CareBridge is a Flask and Postgres care-matching demo that helps clients compare qualified caretakers, review ADL services, and manage profile information in a polished reviewer-ready interface.
 
-## 🚀 Demo Accounts
+The current build is optimized for a fast portfolio review: Docker starts the app and database together, demo sign-in buttons log reviewers directly into seeded accounts, and the UI uses a premium private-care visual direction with warm ivory surfaces, evergreen actions, brass accents, and strong contrast.
 
-- **Client**: `client1` / `demo123`
-- **Caretaker**: `caretaker1` / `demo123`  
-- **Admin**: `admin` / `secret123`
+## What It Demonstrates
 
-## 🛠️ Technology Stack
+- Client and caretaker account flows with session-based authentication.
+- Demo login buttons for a low-friction reviewer experience.
+- Client and caretaker profile creation and editing.
+- A caretaker directory with services, certifications, rates, and availability.
+- AI-assisted caretaker matching through Google Gemini when configured.
+- Keyword-based matching fallback when no Gemini API key is available.
+- Dockerized Flask and Postgres stack with seeded demo data.
 
-- **Backend**: Flask (Python)
-- **Database**: PostgreSQL
-- **AI/ML**: Google Gemini API
-- **Frontend**: HTML/CSS/JavaScript
-- **Authentication**: bcrypt password hashing
-- **Environment**: python-dotenv for configuration
+Voice controls and ElevenLabs text-to-speech were intentionally removed to keep the demo focused and production-ready.
 
-## 🤖 Google Gemini API Integration
+## Tech Stack
 
-### Overview
+- Python 3.12
+- Flask
+- PostgreSQL
+- psycopg2
+- bcrypt
+- Google Generative AI SDK, optional
+- Jinja templates
+- Plain CSS
+- Docker Compose
 
-CareBridge uses Google's Gemini API to provide intelligent client-caretaker matching based on medical conditions, special instructions, and ADL (Activities of Daily Living) requirements. The AI analyzes client needs and matches them with the most suitable caretakers.
+## Quick Start With Docker
 
-### Implementation Details
+From this project directory:
 
-#### 1. **AI Service Module** (`ai_matching.py`)
-
-The core AI functionality is implemented in a dedicated service class:
-
-```python
-class AIMatchingService:
-    def __init__(self):
-        self.api_key = os.getenv('GEMINI_API_KEY', '')
-        self.model_name = os.getenv('GEMINI_MODEL', 'gemini-2.0-flash')
-        
-        if self.api_key and GEMINI_AVAILABLE:
-            genai.configure(api_key=self.api_key)
-            self.model = genai.GenerativeModel(self.model_name)
-            self.ai_enabled = True
+```bash
+docker compose up -d --build
 ```
 
-#### 2. **Client Needs Analysis**
+Open:
 
-The AI analyzes medical conditions and special instructions to determine care requirements:
-
-```python
-def analyze_client_needs(self, client_data: Dict[str, Any]) -> Dict[str, Any]:
-    medical_conditions = client_data.get('medical_conditions', '')
-    special_instructions = client_data.get('special_instructions', '')
-    
-    prompt = f"""
-    Analyze the following client information and extract their care needs:
-    
-    Medical Conditions: {medical_conditions}
-    Special Instructions: {special_instructions}
-    
-    Provide a JSON response with:
-    - primary_needs: ["list of main care requirements"]
-    - adl_requirements: ["specific ADL services needed"]
-    - specializations: ["required caretaker specializations"]
-    - urgency_level: "low/medium/high"
-    - complexity: "simple/moderate/complex"
-    """
-    
-    response = self.model.generate_content(prompt)
-    return json.loads(response.text)
+```text
+http://localhost:5004
 ```
 
-#### 3. **Intelligent Matching Algorithm**
+Docker services:
 
-The AI matches client needs with available caretakers:
+| Service | Purpose | Host port |
+| --- | --- | --- |
+| `app` | Flask application | `5004` |
+| `db` | PostgreSQL database | `5434` |
 
-```python
-def match_caretakers(self, client_needs: Dict[str, Any], caretakers: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    prompt = f"""
-    Match the following client needs with available caretakers:
-    
-    CLIENT NEEDS: {json.dumps(client_needs, indent=2)}
-    AVAILABLE CARETAKERS: {json.dumps(caretaker_summaries, indent=2)}
-    
-    For each caretaker, provide:
-    1. Match confidence score (0-100)
-    2. Explanation of why they're a good match
-    3. Specific strengths that align with client needs
-    4. Any potential concerns or gaps
-    """
-    
-    response = self.model.generate_content(prompt)
-    return json.loads(response.text)
-```
-## 🗣️ Voice Service Integration (ElevenLabs & Dictation)
+The database is seeded from `seed.sql` the first time the Docker volume is created.
 
-### Overview
+## Demo Review Path
 
-CareBridge enhances accessibility with text-to-speech (TTS) narration for page content and voice dictation for form inputs. The system prioritizes the high-quality **ElevenLabs API** for TTS, with a fallback to the **Browser Speech Synthesis API** if the ElevenLabs key is missing or the service is unavailable. Voice dictation uses the **Browser Speech Recognition API**.
+Go to `/signin` and use the visible demo buttons:
 
-### Implementation Details
+- `Client Demo`: logs in as the seeded client account.
+- `Caretaker Demo`: logs in as the seeded caretaker account.
 
-#### 1. **TTS Service Module** (`elevenlabs_service.py`)
+Seeded credentials are still available for local testing:
 
-The core TTS functionality is handled by a dedicated service class:
+| Role | Username | Password |
+| --- | --- | --- |
+| Client | `client1` | `demo123` |
+| Caretaker | `caretaker1` | `demo123` |
+| Admin | `admin` | `secret123` |
 
-```python
-class ElevenLabsService:
-    def __init__(self):
-        self.api_key = os.getenv('ELEVENLABS_API_KEY', '')
-        self.enabled = bool(self.api_key)
-        # ... logic to fetch voices and set up API
-```
+Recommended reviewer flow:
 
-#### 2. API Endpoint (/api/text-to-speech)
+1. Start at `/`.
+2. Open `/signin`.
+3. Choose `Client Demo`.
+4. Review `/dashboard`, `/caretakers`, `/ai-matches`, and `/profile/edit`.
+5. Log out, choose `Caretaker Demo`, then review `/dashboard` and `/profile/edit`.
 
-The client-side JavaScript (voiceover.js) calls a Flask API endpoint to fetch audio:
+## Optional AI Matching
 
-```python
-@app.route("/api/text-to-speech", methods=["POST"])
-def api_text_to_speech():
-    # ...
-    audio_data = elevenlabs_service.text_to_speech(text)
-    
-    if audio_data:
-        return Response(audio_data, mimetype='audio/mpeg')
-    else:
-        # Fallback instruction sent to client-side JavaScript
-        return jsonify({"error": "Service unavailable", "fallback": "browser"}), 503
-```
+CareBridge works without external API keys. If `GEMINI_API_KEY` is not set, the matching service falls back to deterministic keyword-based matching.
 
-### Key Features
+To enable Gemini:
 
-#### 🧠 **Smart Analysis**
-- Analyzes complex medical conditions (diabetes, dementia, mobility issues)
-- Understands special instructions and care preferences
-- Identifies required ADL services and specializations
-- Determines urgency level and complexity
-
-#### 🎯 **Intelligent Matching**
-- Matches clients with caretakers based on ADL service alignment
-- Considers experience, certifications, and specializations
-- Provides confidence scores (0-100%) for each match
-- Generates detailed explanations for recommendations
-
-#### 🛡️ **Robust Fallback System**
-- Works without API key using keyword-based matching
-- Graceful error handling and user-friendly messages
-- Maintains full functionality in offline mode
-- Seamless fallback when API is unavailable
-
-### API Configuration
-
-#### Environment Variables
-
-Create a `.env` file in the project root:
-
-```env
-# Google Gemini API Configuration
-GEMINI_API_KEY=your_gemini_api_key_here
+```bash
+GEMINI_API_KEY=your_key_here
 GEMINI_MODEL=gemini-2.0-flash
+```
 
-# ElevenLabs TTS Configuration
-ELEVENLABS_API_KEY=your_elevenlabs_api_key_here
-ELEVENLABS_VOICE_ID=21m00Tcm4TlvDq8ikWAM # Optional: Default is 'Rachel'
+When enabled, Gemini analyzes client needs, ADL requirements, urgency, complexity, and caretaker fit. The app still keeps the UI functional if the AI service is unavailable.
 
-# Database Configuration
+## Environment Variables
+
+Docker Compose provides the database settings automatically. For local non-Docker development, set:
+
+```bash
 DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=carebridgedb
 DB_USER=your_username
 DB_PASSWORD=your_password
-
-# Flask Configuration
-SECRET_KEY=your-secret-key-here
-DEBUG=True
+SECRET_KEY=your_secret_key
+DEBUG=true
 ```
 
-#### Getting Your API Key(s)
-
-1. Visit [Google AI Studio](https://makersuite.google.com/app/apikey)
-2. Sign in with your Google account
-3. Click "Create API Key"
-4. Copy the generated API key
-5. Add it to your `.env` file
-6. Do the same for [ElevenLabs](https://elevenlabs.io/app/developers/api-keys)
-
-### Integration Points
-
-#### 1. **Dashboard Integration**
-
-The AI matches are displayed on the client dashboard:
-
-```python
-@app.route("/dashboard")
-@login_required
-def dashboard():
-    # ... existing code ...
-    
-    # Get AI matches for clients
-    if user_profile and user_profile.get('type') == 'client':
-        client_needs = ai_service.analyze_client_needs(user_profile)
-        ai_matches = ai_service.match_caretakers(client_needs, caretakers_with_adls)
-    
-    return render_template("dashboard.html", 
-                         ai_matches=ai_matches)
-```
-
-#### 2. **Dedicated AI Matches Page**
-
-A comprehensive results page shows detailed analysis:
-
-```python
-@app.route("/ai-matches")
-@login_required
-def ai_matches():
-    # ... get user profile and caretakers ...
-    
-    client_needs = ai_service.analyze_client_needs(user_profile)
-    ai_matches = ai_service.match_caretakers(client_needs, caretakers_with_adls)
-    
-    return render_template("ai_matches.html", 
-                         client_needs=client_needs,
-                         ai_matches=ai_matches)
-```
-
-### Example AI Analysis
-
-**Input:**
-```json
-{
-  "medical_conditions": "Diabetes, mobility issues, needs help with daily activities",
-  "special_instructions": "Requires medication management and assistance with mobility"
-}
-```
-
-**AI Output:**
-```json
-{
-  "primary_needs": ["Diabetes management", "Mobility assistance", "ADL support"],
-  "adl_requirements": ["medication_management", "mobility_assistance", "personal_care"],
-  "specializations": ["Diabetes care", "Mobility support", "Medication management"],
-  "urgency_level": "medium",
-  "complexity": "moderate"
-}
-```
-
-**Matching Results:**
-- **David Kim**: 85% match - Specializes in mobility assistance and physical therapy
-- **Sarah Lee**: 70% match - Has medication management experience for diabetes care
-- **Maria Rodriguez**: 50% match - Offers general housekeeping and meal preparation
-
-### Performance & Reliability
-
-#### ✅ **Error Handling**
-- JSON parsing with markdown code block removal
-- Decimal to float conversion for database values
-- Graceful fallback to keyword-based matching
-- Comprehensive error logging
-
-#### ⚡ **Performance**
-- Efficient prompt engineering for faster responses
-- Caching considerations for production deployment
-- Optimized database queries for ADL services
-- Real-time matching on each dashboard visit
-
-#### 🔒 **Security**
-- API key stored in environment variables
-- No sensitive data sent to external APIs
-- Client data anonymized in AI prompts
-- Secure fallback system
-
-### Future Enhancements
-
-- **Caching**: Implement Redis caching for frequent matches
-- **Rate Limiting**: Monitor API usage to stay within limits
-- **Async Processing**: Background matching for large datasets
-- **Feedback Loop**: Learn from user interactions to improve matching
-- **Multi-language**: Support for different languages in AI analysis
-
-## 🚀 How to Run
-
-### Prerequisites
-
-Before running CareBridge, make sure you have the following installed on your system:
-
-- **Python 3.8+** - [Download Python](https://www.python.org/downloads/)
-- **PostgreSQL 14.9** - [Download PostgreSQL](https://www.postgresql.org/download/)
-- **Git** - [Download Git](https://git-scm.com/downloads)
-
-### Step 1: Clone the Repository
+Optional:
 
 ```bash
-git clone <repository-url>
-cd CareBridge
+GEMINI_API_KEY=your_key_here
+GEMINI_MODEL=gemini-2.0-flash
 ```
 
-### Step 2: Set Up Virtual Environment
+## Local Development Without Docker
 
-A virtual environment isolates your project's dependencies from other Python projects on your system. This is a best practice and helps avoid dependency conflicts.
-
-```bash
-# Create a virtual environment named 'venv'
-python -m venv venv
-```
-
-**Activate the virtual environment:**
-
-On **macOS/Linux**:
-```bash
-source venv/bin/activate
-```
-
-On **Windows (Command Prompt)**:
-```bash
-venv\Scripts\activate.bat
-```
-
-On **Windows (PowerShell)**:
-```bash
-venv\Scripts\Activate.ps1
-```
-
-You'll know your virtual environment is activated when you see `(venv)` at the beginning of your command prompt, like this:
-```bash
-(venv) user@computer CareBridge %
-```
-
-### Step 3: Install Dependencies
-
-With your virtual environment **activated**, install all required packages:
+Use Docker for the recommended reviewer path. For local Flask development:
 
 ```bash
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-This will install:
-- Flask (web framework)
-- psycopg2-binary (PostgreSQL adapter)
-- bcrypt (password hashing)
-- google-generativeai (Google Gemini API)
-- python-dotenv (environment variable management)
-- And all other dependencies listed in requirements.txt
-
-**Note**: If you ever need to deactivate the virtual environment, simply run:
-```bash
-deactivate
-```
-
-### Step 4: Set Up Database
-
-1. **Start PostgreSQL service** (if not already running)
-
-2. **Create the database**:
-   ```bash
-   createdb carebridgedb
-   ```
-
-3. **Run the database schema and seed data**:
-   ```bash
-   psql -d carebridgedb -f seed.sql
-   ```
-
-### Step 5: Configure Environment (Optional)
-
-Create a `.env` file in the project root for API keys (optional for basic functionality):
-
-```bash
-# .env file
-GEMINI_API_KEY=your_google_gemini_api_key_here
-```
-
-### Step 6: Run the Application
-
-```bash
-# Make sure you're in the project directory and virtual environment is activated
 python app.py
 ```
 
-### Step 7: Access the Application
+You will need a local PostgreSQL database loaded from `seed.sql`.
 
-Open your web browser and navigate to:
-- **Main Application**: `http://localhost:5004`
-- **Home Page**: `http://localhost:5004/`
-- **Sign In**: `http://localhost:5004/signin`
+## Reset Seed Data
 
-### Demo Credentials
+If demo data looks stale or you want a clean seeded database:
 
-You can use these demo accounts to test the application:
-
-**Client Account:**
-- Username: `client1`
-- Password: `demo123`
-
-**Caretaker Account:**
-- Username: `caretaker1`
-- Password: `demo123`
-
-### Troubleshooting
-
-**Port Already in Use:**
 ```bash
-# If port 5004 is in use, kill existing processes
-pkill -f "python app.py"
-# Or change the port in app.py
+docker compose down -v
+docker compose up -d --build
 ```
 
-**Database Connection Issues:**
+This removes the Postgres volume and reruns the seed script.
+
+## Smoke Checks
+
+Health of the rendered app:
+
 ```bash
-# Check if PostgreSQL is running
-brew services start postgresql  # macOS
-# or
-sudo service postgresql start   # Linux
+curl -i http://localhost:5004/
+curl -i http://localhost:5004/signin
 ```
 
-**Module Not Found Errors:**
+Demo login and profile check:
+
 ```bash
-# Make sure virtual environment is activated
-source venv/bin/activate  # macOS/Linux
-venv\Scripts\activate     # Windows
+rm -f /tmp/carebridge.cookies
+curl -sS -c /tmp/carebridge.cookies -b /tmp/carebridge.cookies \
+  -L -d "demo_account=client" http://localhost:5004/signin
 
-# Reinstall dependencies
-pip install -r requirements.txt
+curl -sS -b /tmp/carebridge.cookies http://localhost:5004/profile/edit
 ```
 
-<<<<<<< HEAD
-=======
-**Virtual Environment Issues:**
-```bash
-# If 'venv' directory doesn't exist, create it
-python -m venv venv
+## Project Structure
 
-# If activation doesn't work, check your shell
-# For PowerShell on Windows, you may need to enable script execution:
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-
-# To verify virtual environment is active, check:
-which python  # macOS/Linux (should show venv/bin/python)
-where python  # Windows (should show venv\Scripts\python.exe)
-```
-
-**Import Errors After Installing:**
-```bash
-# Sometimes Python doesn't recognize newly installed packages
-# Reinstall using the --force-reinstall flag:
-pip install --force-reinstall -r requirements.txt
-
-# Or upgrade pip first:
-pip install --upgrade pip
-```
-
->>>>>>> d64a6b179ece6be9698eefc95792fe1c2432388b
-**Database Permission Issues:**
-```bash
-# Create user with proper permissions
-sudo -u postgres createuser --interactive
-sudo -u postgres createdb carebridgedb
-```
-
-### Project Structure
-
-```
+```text
 CareBridge/
-├── app.py                 # Main Flask application
-├── database.py           # Database connection and operations
-├── utils.py              # Utility functions
-├── seed.sql              # Database schema and sample data
-├── templates/            # HTML templates
-│   ├── base.html
-│   ├── carebridge_home.html
-│   ├── dashboard.html
-│   ├── edit_profile.html
-│   ├── signin.html
-│   ├── client_form.html
-│   └── caretaker_form.html
-├── static/               # Static assets (CSS, images)
-├── venv/                 # Virtual environment
-└── README.md
+|-- app.py                  # Flask routes and session flow
+|-- ai_matching.py          # Gemini and fallback matching service
+|-- database.py             # Postgres access helpers
+|-- seed.sql                # Schema and demo seed data
+|-- templates/              # Jinja pages
+|-- static/carebridge.css   # Current premium UI theme
+|-- Dockerfile
+|-- docker-compose.yml
+|-- .dockerignore
+|-- AGENTS.md               # Agent/reviewer handoff instructions
+`-- README.md
 ```
 
-### Features Available
+## Reviewer Notes
 
-- ✅ User authentication (login/logout)
-- ✅ Client and caretaker registration
-- ✅ Profile management and editing
-- ✅ Dashboard with available caretakers
-- ✅ Responsive design
-- ✅ Database integration
-- ✅ Session management
-
-### Next Steps
-
-Once the application is running, you can:
-1. Register as a client or caretaker
-2. Edit your profile information
-3. Browse available caretakers
-4. Test the authentication system
-5. Explore the responsive design
-
-For development and customization, refer to the individual component documentation in the codebase.
+- Keep copy changes minimal unless explicitly requested.
+- Keep reviewer-facing UI work in `templates/` and `static/`.
+- Do not re-add voice controls or ElevenLabs integration unless explicitly requested.
+- Do not commit secrets or local `.env` files.

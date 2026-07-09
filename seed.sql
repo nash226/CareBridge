@@ -21,6 +21,7 @@ CREATE TABLE clients (
   emergency_contact_phone TEXT,
   medical_conditions TEXT,
   special_instructions TEXT,
+  user_id INT REFERENCES users(id),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -42,6 +43,7 @@ CREATE TABLE caretakers (
   languages TEXT, -- comma-separated list
   background_check_status TEXT DEFAULT 'pending',
   profile_image_url TEXT,
+  user_id INT REFERENCES users(id),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -101,39 +103,39 @@ INSERT INTO adl_service_types (category, service_name, description, display_orde
 ('specialized_care', 'Companionship', 'Social interaction, conversation, emotional support', 17);
 
 -- Seed: clients
-INSERT INTO clients (full_name, phone_number, date_of_birth, address, emergency_contact_name, emergency_contact_phone, medical_conditions, special_instructions)
+INSERT INTO clients (full_name, phone_number, date_of_birth, address, emergency_contact_name, emergency_contact_phone, medical_conditions, special_instructions, user_id)
 VALUES
-('Alice Johnson', '555-1111', '1945-08-12', '123 Main St', 'Bob Johnson', '555-1112', NULL, NULL),
-('Mark Davis', '555-2222', '1960-03-05', '456 Elm St', 'Mary Davis', '555-2223', NULL, NULL),
-('Demo Client', 'client1', '1950-01-01', '123 Demo Street, Orlando, FL', 'Jane Smith', '555-0101', 'Mild arthritis, needs assistance with mobility', 'Prefers morning appointments, likes classical music');
+('Alice Johnson', '555-1111', '1945-08-12', '123 Main St', 'Bob Johnson', '555-1112', NULL, NULL, NULL),
+('Mark Davis', '555-2222', '1960-03-05', '456 Elm St', 'Mary Davis', '555-2223', NULL, NULL, NULL),
+('Demo Client', 'client1', '1950-01-01', '123 Demo Street, Orlando, FL', 'Jane Smith', '555-0101', 'Mild arthritis, needs assistance with mobility', 'Prefers morning appointments, likes classical music', (SELECT id FROM users WHERE username = 'client1'));
 
 -- Seed: caretakers with ADL capabilities
-INSERT INTO caretakers (full_name, phone_number, email, date_of_birth, address, city, state, zip_code, bio, years_experience, hourly_rate, availability, certifications, languages, background_check_status)
+INSERT INTO caretakers (full_name, phone_number, email, date_of_birth, address, city, state, zip_code, bio, years_experience, hourly_rate, availability, certifications, languages, background_check_status, user_id)
 VALUES
 ('Sarah Lee', '555-3333', 'sarah.lee@carebridge.com', '1985-05-15', '789 Oak Ave', 'Orlando', 'FL', '32801', 
  'Compassionate caregiver with 8 years of experience helping seniors maintain independence. Specialized in dementia care and medication management.',
- 8, 25.00, 'Monday-Friday, 9am-5pm', 'CPR, Certified Nursing Assistant', 'English, Spanish', 'verified'),
+ 8, 25.00, 'Monday-Friday, 9am-5pm', 'CPR, Certified Nursing Assistant', 'English, Spanish', 'verified', (SELECT id FROM users WHERE username = 'caretaker1')),
 ('David Kim', '555-4444', 'david.kim@carebridge.com', '1988-09-22', '321 Pine St', 'Orlando', 'FL', '32804',
  'Experienced caregiver specializing in mobility assistance and physical therapy support. Passionate about improving quality of life.',
- 5, 22.00, 'Flexible availability', 'CPR, Physical Therapy Aide', 'English, Korean', 'verified'),
+ 5, 22.00, 'Flexible availability', 'CPR, Physical Therapy Aide', 'English, Korean', 'verified', NULL),
 ('Maria Rodriguez', '555-5555', 'maria.rodriguez@carebridge.com', '1990-03-10', '654 Maple Dr', 'Orlando', 'FL', '32803',
  'Dedicated caregiver with a heart for serving veterans and seniors. Bilingual in English and Spanish with background in meal planning.',
- 4, 20.00, 'Monday-Saturday, 8am-6pm', 'First Aid, Food Safety', 'English, Spanish', 'verified'),
+ 4, 20.00, 'Monday-Saturday, 8am-6pm', 'First Aid, Food Safety', 'English, Spanish', 'verified', NULL),
 ('James Wilson', '555-6666', 'james.wilson@carebridge.com', '1982-11-30', '987 Cedar Blvd', 'Orlando', 'FL', '32806',
  'Military veteran with 10 years of experience caring for elderly and disabled individuals. Expert in emergency response and medical equipment management.',
- 10, 28.00, '24/7 availability including weekends', 'CPR, EMT, Medical Equipment Specialist', 'English', 'verified'),
+ 10, 28.00, '24/7 availability including weekends', 'CPR, EMT, Medical Equipment Specialist', 'English', 'verified', NULL),
 ('Emily Chen', '555-7777', 'emily.chen@carebridge.com', '1992-07-18', '456 Birch Ln', 'Orlando', 'FL', '32808',
  'Registered nurse with specialized training in Alzheimer''s and dementia care. Patient, kind, and experienced with complex medical needs.',
- 6, 30.00, 'Monday-Friday, 8am-4pm', 'RN License, Alzheimer''s Care Certified', 'English, Mandarin', 'verified'),
+ 6, 30.00, 'Monday-Friday, 8am-4pm', 'RN License, Alzheimer''s Care Certified', 'English, Mandarin', 'verified', NULL),
 ('Michael Thompson', '555-8888', 'michael.thompson@carebridge.com', '1987-04-25', '321 Spruce Way', 'Orlando', 'FL', '32801',
  'Former physical therapist assistant now providing in-home care. Specializes in mobility assistance and rehabilitation support.',
- 7, 26.00, 'Flexible schedule, available evenings', 'CPT, Mobility Specialist', 'English', 'verified'),
+ 7, 26.00, 'Flexible schedule, available evenings', 'CPT, Mobility Specialist', 'English', 'verified', NULL),
 ('Jennifer Martinez', '555-9999', 'jennifer.martinez@carebridge.com', '1995-01-12', '789 Willow Dr', 'Orlando', 'FL', '32805',
  'Energetic and caring caregiver with expertise in companionship and technology assistance. Great with helping seniors stay connected.',
- 3, 18.00, 'Monday-Sunday, flexible hours', 'Technology Assistance Certified', 'English, Spanish, French', 'verified'),
+ 3, 18.00, 'Monday-Sunday, flexible hours', 'Technology Assistance Certified', 'English, Spanish, French', 'verified', NULL),
 ('Robert Anderson', '555-1010', 'robert.anderson@carebridge.com', '1980-06-08', '654 Ash St', 'Orlando', 'FL', '32803',
  'Compassionate caregiver with extensive experience in end-of-life care and emotional support. Background in psychology.',
- 12, 32.00, 'Weekdays preferred, flexible hours', 'Grief Counseling, Psychology Degree', 'English', 'verified');
+ 12, 32.00, 'Weekdays preferred, flexible hours', 'Grief Counseling, Psychology Degree', 'English', 'verified', NULL);
 
 -- Seed: Caretaker ADL Services
 -- Sarah Lee's services
