@@ -1,64 +1,40 @@
 # CareBridge
 
-CareBridge is a Flask and Postgres care-matching demo that helps clients compare qualified caretakers, review ADL services, and manage profile information in a polished reviewer-ready interface.
+CareBridge is a Flask and PostgreSQL care-matching demo that helps care recipients compare qualified caretakers, review Activities of Daily Living (ADL) services, and manage their profiles. It includes separate client and caretaker experiences, optional AI-assisted matching, and a low-friction Docker setup for reviewers.
 
-The current build is optimized for a fast portfolio review: Docker starts the app and database together, demo sign-in buttons log reviewers directly into seeded accounts, and the UI uses a premium private-care visual direction with warm ivory surfaces, evergreen actions, brass accents, and strong contrast.
+## Reviewer Quick Start
 
-## What It Demonstrates
-
-- Client and caretaker account flows with session-based authentication.
-- Demo login buttons for a low-friction reviewer experience.
-- Client and caretaker profile creation and editing.
-- A caretaker directory with services, certifications, rates, and availability.
-- AI-assisted caretaker matching through Google Gemini when configured.
-- Keyword-based matching fallback when no Gemini API key is available.
-- Dockerized Flask and Postgres stack with seeded demo data.
-
-Voice controls and ElevenLabs text-to-speech were intentionally removed to keep the demo focused and production-ready.
-
-## Tech Stack
-
-- Python 3.12
-- Flask
-- PostgreSQL
-- psycopg2
-- bcrypt
-- Google Generative AI SDK, optional
-- Jinja templates
-- Plain CSS
-- Docker Compose
-
-## Quick Start With Docker
-
-From this project directory:
+No API keys or manual database setup are required.
 
 ```bash
+git clone https://github.com/nash226/CareBridge.git
+cd CareBridge
 docker compose up -d --build
 ```
 
-Open:
+Open [http://localhost:5004/signin](http://localhost:5004/signin), then choose one of the visible demo buttons:
 
-```text
-http://localhost:5004
-```
+- **Client Demo** opens the seeded client dashboard.
+- **Caretaker Demo** opens the seeded caretaker dashboard.
 
-Docker services:
+The demo buttons sign in automatically. Reviewers do not need to type credentials.
 
-| Service | Purpose | Host port |
-| --- | --- | --- |
-| `app` | Flask application | `5004` |
-| `db` | PostgreSQL database | `5434` |
+### Suggested Review Path
 
-The database is seeded from `seed.sql` the first time the Docker volume is created.
+**Client experience**
 
-## Demo Review Path
+1. Choose **Client Demo**.
+2. Review the personalized dashboard and recommended caretakers.
+3. Browse the full caretaker directory.
+4. Open AI Matches and edit the client profile.
 
-Go to `/signin` and use the visible demo buttons:
+**Caretaker experience**
 
-- `Client Demo`: logs in as the seeded client account.
-- `Caretaker Demo`: logs in as the seeded caretaker account.
+1. Log out and choose **Caretaker Demo**.
+2. Review the caretaker dashboard.
+3. Edit the seeded caretaker profile.
 
-Seeded credentials are still available for local testing:
+Manual credentials are available for authentication testing:
 
 | Role | Username | Password |
 | --- | --- | --- |
@@ -66,51 +42,68 @@ Seeded credentials are still available for local testing:
 | Caretaker | `caretaker1` | `demo123` |
 | Admin | `admin` | `secret123` |
 
-Recommended reviewer flow:
+## What It Demonstrates
 
-1. Start at `/`.
-2. Open `/signin`.
-3. Choose `Client Demo`.
-4. Review `/dashboard`, `/caretakers`, `/ai-matches`, and `/profile/edit`.
-5. Log out, choose `Caretaker Demo`, then review `/dashboard` and `/profile/edit`.
+- Session-based authentication with distinct client and caretaker flows.
+- Profile creation and editing for both account types.
+- A searchable caretaker directory with services, certifications, rates, and availability.
+- AI-assisted matching through Google Gemini when configured.
+- Deterministic keyword-based matching when no Gemini key is present.
+- A Dockerized Flask and PostgreSQL stack with seeded reviewer data.
+- A responsive, accessible interface designed for private-care workflows.
 
-## Optional AI Matching
+## Tech Stack
 
-CareBridge works without external API keys. If `GEMINI_API_KEY` is not set, the matching service falls back to deterministic keyword-based matching.
+- Python 3.12 and Flask
+- PostgreSQL and psycopg2
+- bcrypt authentication
+- Jinja templates and plain CSS
+- Google Generative AI SDK, optional
+- Docker Compose
 
-To enable Gemini:
+## Docker Services
+
+| Service | Purpose | Host port |
+| --- | --- | --- |
+| `app` | Flask application | `5004` |
+| `db` | PostgreSQL database | `5434` |
+
+PostgreSQL is initialized from `seed.sql` the first time the Docker volume is created. The app waits for the database health check before starting.
+
+Useful commands:
+
+```bash
+# View service status
+docker compose ps
+
+# Follow application logs
+docker compose logs -f app
+
+# Stop the stack
+docker compose down
+```
+
+To reset the database to its original demo state:
+
+```bash
+docker compose down -v
+docker compose up -d --build
+```
+
+## Optional Gemini Matching
+
+CareBridge is fully usable without external API keys. Without Gemini, the app uses its deterministic matching fallback.
+
+To enable Gemini, provide these variables to the `app` service or your local environment:
 
 ```bash
 GEMINI_API_KEY=your_key_here
 GEMINI_MODEL=gemini-2.0-flash
 ```
 
-When enabled, Gemini analyzes client needs, ADL requirements, urgency, complexity, and caretaker fit. The app still keeps the UI functional if the AI service is unavailable.
+## Local Development
 
-## Environment Variables
-
-Docker Compose provides the database settings automatically. For local non-Docker development, set:
-
-```bash
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=carebridgedb
-DB_USER=your_username
-DB_PASSWORD=your_password
-SECRET_KEY=your_secret_key
-DEBUG=true
-```
-
-Optional:
-
-```bash
-GEMINI_API_KEY=your_key_here
-GEMINI_MODEL=gemini-2.0-flash
-```
-
-## Local Development Without Docker
-
-Use Docker for the recommended reviewer path. For local Flask development:
+Docker is the recommended reviewer path. For direct Flask development:
 
 ```bash
 python -m venv .venv
@@ -119,58 +112,35 @@ pip install -r requirements.txt
 python app.py
 ```
 
-You will need a local PostgreSQL database loaded from `seed.sql`.
-
-## Reset Seed Data
-
-If demo data looks stale or you want a clean seeded database:
+A local PostgreSQL database loaded from `seed.sql` is required. Configure it with:
 
 ```bash
-docker compose down -v
-docker compose up -d --build
-```
-
-This removes the Postgres volume and reruns the seed script.
-
-## Smoke Checks
-
-Health of the rendered app:
-
-```bash
-curl -i http://localhost:5004/
-curl -i http://localhost:5004/signin
-```
-
-Demo login and profile check:
-
-```bash
-rm -f /tmp/carebridge.cookies
-curl -sS -c /tmp/carebridge.cookies -b /tmp/carebridge.cookies \
-  -L -d "demo_account=client" http://localhost:5004/signin
-
-curl -sS -b /tmp/carebridge.cookies http://localhost:5004/profile/edit
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=carebridgedb
+DB_USER=carebridge
+DB_PASSWORD=carebridge
+SECRET_KEY=replace_for_local_development
+DEBUG=true
 ```
 
 ## Project Structure
 
 ```text
 CareBridge/
-|-- app.py                  # Flask routes and session flow
-|-- ai_matching.py          # Gemini and fallback matching service
-|-- database.py             # Postgres access helpers
-|-- seed.sql                # Schema and demo seed data
+|-- app.py                  # Flask routes, authentication, and session flow
+|-- ai_matching.py          # Gemini integration and fallback matching
+|-- database.py             # PostgreSQL access helpers
+|-- seed.sql                # Schema and seeded reviewer accounts
 |-- templates/              # Jinja pages
-|-- static/carebridge.css   # Current premium UI theme
+|-- static/carebridge.css   # Responsive application theme
 |-- Dockerfile
 |-- docker-compose.yml
-|-- .dockerignore
-|-- AGENTS.md               # Agent/reviewer handoff instructions
-`-- README.md
+`-- requirements.txt
 ```
 
-## Reviewer Notes
+## Notes
 
-- Keep copy changes minimal unless explicitly requested.
-- Keep reviewer-facing UI work in `templates/` and `static/`.
-- Do not re-add voice controls or ElevenLabs integration unless explicitly requested.
-- Do not commit secrets or local `.env` files.
+- CareBridge is a portfolio demo and should not be used to store real patient or medical data.
+- Demo credentials and Docker database values are intentionally local and non-production.
+- Voice controls and ElevenLabs text-to-speech were removed to keep the reviewer experience focused.
